@@ -382,6 +382,11 @@ void FaultEditor::savePreset()
 
 void FaultEditor::timerCallback()
 {
+    // New ticks from the engine, in order (dsp/TickTap.h); kept for the buffer view.
+    tickTap.drain (proc.engine(), [this] (const fault::dsp::TickEvent& t) {
+        recent.push_back (t);
+        if (recent.size() > kTickHistory) recent.erase (recent.begin());
+    });
     auto& s = proc.getApvts();
     const bool micro = param01 ("mode") > 0.5f;
     // The Bend / Break buttons act on the current mode's toggle (DECISIONS D9).

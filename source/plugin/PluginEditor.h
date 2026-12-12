@@ -5,6 +5,7 @@
 // the knobs free as drop targets. Reads the engine only through atomics, at 60 fps.
 
 #include "plugin/PluginProcessor.h"
+#include "dsp/TickTap.h"
 #include "ui/BufferView.h"
 #include "ui/Knob.h"
 #include "ui/ModDrawer.h"
@@ -27,6 +28,10 @@ public:
     // For the offline snapshot tool: open a drawer without clicking.
     void showDrawer (int which);   // 0 none, 1 mod, 2 settings
     void refreshNow() { timerCallback(); }
+    // The ticks seen since the editor opened, newest last, at most kTickHistory (the buffer view's stamps read these;
+    // buffer view plan Phase 0, 12 Dec 2026). Filled by the timer from the engine's tick ring, without locks.
+    static constexpr size_t kTickHistory = 64;
+    const std::vector<fault::dsp::TickEvent>& recentTicks() const noexcept { return recent; }
     lvrs::Spotlight& getSpotlight() { return *spotlight; }
 
 private:
@@ -64,5 +69,7 @@ private:
     int presetCount = -1;
     juce::String shownPreset;
     std::unique_ptr<juce::AlertWindow> saveWindow;
+    fault::dsp::TickTap tickTap;
+    std::vector<fault::dsp::TickEvent> recent;
 };
 } // namespace fault
