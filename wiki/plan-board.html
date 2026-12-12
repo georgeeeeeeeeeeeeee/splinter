@@ -1,0 +1,235 @@
+<title>Splinter buffer view</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Splinter's own graphite world, one dark look on purpose: plate, smoked well, ochre for state. */
+:root{color-scheme:dark;--bg:#141516;--plate:#1d1f21;--well:#0b0c0d;--rule:#2c2f32;--ink:#e6e3dc;--dim:#9a9a94;--faint:#5d5f60;--ochre:#d39a3f;--violet:#9d8fe0;--patina:#84c7a8;
+ --done:#6fb98a;--prog:#d39a3f;--wait:#d0645a;--todo:#6b6e72;
+ --display:"Barlow Condensed",system-ui,sans-serif;--body:Barlow,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,52px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+h1{font:600 clamp(32px,5vw,46px)/1.05 var(--display);margin:0 0 10px;text-wrap:balance}
+h2{font:600 clamp(24px,3vw,30px)/1.1 var(--display);margin:0 0 14px}
+h3{font:600 18px/1.3 var(--body);margin:0}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--dim);font-size:17px}
+.fig{background:var(--plate);border:1px solid var(--rule);border-radius:10px;padding:14px;margin-top:18px}
+.fig svg{display:block;width:100%;height:auto}
+.cap{font-size:14px;color:var(--dim);margin:10px 0 0}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--dim);margin-top:8px}
+.key b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:15px}
+.nav a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--faint);padding-block:6px}
+.nav a:hover,.nav a:focus-visible{color:var(--ink)}
+#status{font:13px var(--mono);color:var(--dim);margin:6px 0 0}
+/* phases */
+#phases{background:var(--plate);border-block:1px solid var(--rule)}
+.phases{display:grid;gap:18px}
+.ph{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.ph header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.count{font:500 13px var(--mono);color:var(--dim);font-variant-numeric:tabular-nums}
+.meta{font-size:14px;color:var(--dim);margin-bottom:6px}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--rule)}
+.row input[type=checkbox]{appearance:none;width:22px;height:22px;margin:2px 0 0;border:1.5px solid var(--faint);border-radius:4px;background:var(--well);cursor:pointer}
+.row input[type=checkbox]:checked{background:var(--done);border-color:var(--done);box-shadow:inset 0 0 0 4px var(--well)}
+.row input:focus-visible,.row textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.t{cursor:pointer;font-weight:500}
+.row.isdone .t{color:var(--dim);text-decoration:line-through}
+.badge{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.b-done{color:var(--done)}.b-prog{color:var(--prog)}.b-wait{color:var(--wait)}.b-todo{color:var(--todo)}
+.d{color:var(--dim);font-size:15px;margin-top:4px}
+.d ul{margin:6px 0 0;padding-left:18px}.d li{margin-bottom:4px}
+.d strong{color:var(--ink);font-weight:500}
+.chk{display:block;background:var(--well);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;margin-top:8px;font-size:14px;color:var(--dim)}
+.chk::before{content:"Check: ";color:var(--ink)}
+textarea{width:100%;margin-top:8px;background:var(--well);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:7px 10px;font:14px var(--body);resize:vertical}
+textarea::placeholder{color:var(--faint)}
+/* decisions */
+.log{border-top:1px solid var(--rule)}
+.dec{display:grid;grid-template-columns:4em minmax(0,1fr);gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.dec .id{font:500 15px var(--mono);color:var(--ochre)}
+.dec p{margin:0}.dec.gone p{color:var(--faint);text-decoration:line-through}
+.who{font-size:13px;color:var(--dim);grid-column:2}
+#facts ul{margin:0;padding-left:20px;max-width:72ch;color:var(--dim)}
+#facts li{margin-bottom:8px}
+#facts code{font:14px var(--mono);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="band">
+ <div class="wrap">
+  <h1>Splinter buffer view</h1>
+  <p class="lede">Its job: every time Splinter changes the sound, you can see what changed, where it happened and which knob caused it. Planned 12 Dec 2026 as the first part of Splinter's Graphite redesign.</p>
+  <div class="fig">
+   <svg viewBox="0 0 900 342" role="img" aria-label="Sketch of the buffer view: a thin tape strip on top, the readout, and the waveform well with fading colour stamps on the slices the dice changed">
+    <defs>
+     <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#e6e3dc" stroke-opacity=".35" stroke-width="2"/></pattern>
+     <linearGradient id="trail" x1="0" x2="1"><stop offset="0" stop-color="#e6e3dc" stop-opacity="0"/><stop offset="1" stop-color="#e6e3dc" stop-opacity=".7"/></linearGradient>
+    </defs>
+    <rect x="20" y="14" width="860" height="18" rx="3" fill="#0b0c0d" stroke="#2c2f32"/>
+    <path id="tapewave" fill="#e6e3dc" fill-opacity=".22"/>
+    <rect x="640" y="12" width="150" height="22" rx="3" fill="none" stroke="#e6e3dc" stroke-opacity=".7"/>
+    <line x1="822" y1="11" x2="822" y2="35" stroke="#d39a3f" stroke-width="2"/>
+    <text x="20" y="50" fill="#9a9a94" font-family="Barlow" font-size="12">Tape: 65 s, write head in ochre, bracket = the window</text>
+    <text x="20" y="80" fill="#e6e3dc" font-family="IBM Plex Mono" font-size="17">REVERSE · 2 OCT · JUMP 4/8</text>
+    <circle cx="866" cy="74" r="6" fill="#d39a3f"/>
+    <text x="852" y="79" text-anchor="end" fill="#9a9a94" font-family="Barlow" font-size="12">tick</text>
+    <rect x="20" y="92" width="860" height="206" rx="6" fill="#0b0c0d" stroke="#2c2f32"/>
+    <g id="stamps"></g>
+    <rect x="342" y="93" width="107" height="204" fill="#e6e3dc" fill-opacity=".06"/>
+    <rect x="410" y="93" width="39" height="204" fill="url(#hatch)"/>
+    <g id="slices" stroke="#2c2f32"></g>
+    <path id="wl" fill="#e6e3dc" fill-opacity=".8"/>
+    <path id="wr" fill="#e6e3dc" fill-opacity=".8"/>
+    <line x1="20" y1="195" x2="880" y2="195" stroke="#2c2f32"/>
+    <path d="M 720 106 Q 540 64 360 106" fill="none" stroke="#84c7a8" stroke-width="2" stroke-dasharray="4 4"/>
+    <polygon points="360,106 371,98 372,110" fill="#84c7a8"/>
+    <rect x="392" y="100" width="48" height="92" fill="url(#trail)" transform="translate(784 0) scale(-1 1)"/>
+    <line x1="392" y1="98" x2="392" y2="294" stroke="#e6e3dc" stroke-width="2"/>
+    <polygon points="384,102 392,96 392,108" fill="#e6e3dc"/>
+    <rect x="866" y="96" width="10" height="198" rx="2" fill="none" stroke="#84c7a8" stroke-dasharray="3 3"/>
+    <text x="20" y="318" fill="#9a9a94" font-family="Barlow" font-size="12">Each tick stamps the slice it hit (violet Bend, green Break, symbol at the edge) and fades over about 4 bars.</text>
+    <text x="20" y="334" fill="#9a9a94" font-family="Barlow" font-size="12">Left above, right below · reverse playhead with speed trail · jump arc · silence hatched · Break this bar waiting at the right edge</text>
+   </svg>
+   <div class="key"><span><b style="background:var(--violet)"></b>Bend</span><span><b style="background:var(--patina)"></b>Break</span><span><b style="background:var(--ochre)"></b>state: Freeze, tick</span><span><b style="background:repeating-linear-gradient(45deg,#e6e3dc66 0 2px,transparent 2px 5px)"></b>silence</span></div>
+   <p class="cap">A sketch for sense, not the target image: proportions and spacing get set in phase 1. The colours are still a proposal (see the colours item in phase 1).</p>
+  </div>
+  <nav class="nav"><a href="#phases">Phases</a><a href="#decisions">Decisions</a><a href="#facts">What the engine gives us</a></nav>
+ </div>
+</header>
+
+<section class="band" id="phases">
+ <div class="wrap">
+  <h2>Phases</h2>
+  <p id="status">Loading ticks and notes…</p>
+  <div class="phases" id="ph"></div>
+ </div>
+</section>
+
+<section class="band" id="decisions">
+ <div class="wrap">
+  <h2>Decisions</h2>
+  <div class="log" id="log"></div>
+ </div>
+</section>
+
+<section class="band" id="facts" style="border-top:1px solid var(--rule)">
+ <div class="wrap">
+  <h2>What the engine gives us</h2>
+  <ul>
+   <li><code>TickEvent</code> (dsp/Engine.h) records every tick for each side: speed, target octaves, pieces, slice, silent fraction, plus <code>bendMask</code> and <code>breakMask</code>, one bit per option. Since 12 Dec the editor reads them in order through <code>dsp/TickTap.h</code> and keeps the last 64.</li>
+   <li>The overview behind the tape strip already holds the whole 65 s recording, one min/max bucket per 32 samples.</li>
+   <li>Live state as atomics: window start and length, both heads with position, speed and direction, slice jumps, Freeze, Bend and Break on or off, the Corrupt effect playing, and Break this bar's state (idle, armed or playing).</li>
+   <li>Bend options: reverse, octave, two octaves, slew, tape stop. Break options: halve, jump, subdivide, audio rate, silence.</li>
+   <li>The view today (ui/BufferView, 166 lines) draws only the window and a ghost, with teal for forward and amber for reverse. Neither colour is in the Lever palette.</li>
+   <li>Parameter IDs are fixed (v1.0.0 is public). The redesign changes the look only.</li>
+  </ul>
+ </div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// status: done | prog | wait (waiting on George) | todo. A tick from George marks an item done.
+const P=[
+ {n:"Phase 0 · Groundwork",m:"Delegated. Small checks before any drawing.",items:[
+  {id:"p0-overview",s:"done",t:"Find out whether the lock-free overview covers the full 65 s; extend it if needed",d:"It does already: it is sized to the whole buffer, one bucket per 32 samples. Nothing to extend.",c:"stage9 test: the overview holds the whole 65 s recording, so the tape strip can draw any point (passes)"},
+  {id:"p0-ticks",s:"done",t:"Pass TickEvents to the editor, so stamps know which slice each tick hit",d:"dsp/TickTap.h reads the engine's 1024-slot tick ring in order with no locks; the editor drains it every frame and keeps the last 64.",c:"stage9 test: 1,000 ticks pushed from the audio side arrive on the UI side, all of them, in order, with no locks (passes)"},
+  {id:"p0-order",s:"done",t:"Decide where Splinter sits in lever-design's order",d:"Second Graphite plug-in, after your Live check of Scatter, so anything Scatter teaches goes in first.",c:"written in lever-design/wiki/plan.md"}]},
+ {n:"Phase 1 · Target design",m:"Your eye decides (you, or you with a designer).",items:[
+  {id:"p1-build",s:"wait",t:"Decide how the public repo gets the shared look",d:`Splinter is public on GitHub, so it can't build from <code>~/claude/lever-design</code>, a folder only on this Mac. Two ways:<ul><li><strong>Submodule (my pick).</strong> lever-design becomes its own GitHub repository; Splinter points at one fixed version of it. One copy stays true for every plug-in. Cloning needs <code>--recursive</code>. It publishes the look: fonts (free licence), material images, the Aperture logo, LeverLook.h.</li><li><strong>Copy at release.</strong> A script copies lever-design into Splinter's repo when you release. Nothing new is published beyond what Splinter ships, but there are two copies to keep in step, which is what lever-design exists to avoid.</li></ul>Say which, and whether the new repository should be public (needed for a public Splinter) and what to call it.`,c:"Splinter builds from a fresh clone on a machine without ~/claude/lever-design"},
+  {id:"p1-target",s:"wait",t:"Draw design/target.html for the buffer view in Graphite, every element in px",d:"The picture the build will match. Width: the buffer view's slot in Splinter's 900 x 600 window, unless the redesign changes the window. Contents: tape strip (about 14 px), readout line, the well with both halves, stamps, playhead and trail, jump arc, silence hatching, Break this bar's waiting mark. A 2x PNG plus exact positions (an HTML page like Scatter's is ideal).",c:"you approve one target image at 2x"},
+  {id:"p1-states",s:"wait",t:"Draw the states sheet",d:"Macro busy; Macro quiet; Micro (readout dimmed and empty, no stamps); Freeze (write head still); Break this bar armed and playing; fast ticks; several stamps on one slice; Unique and Shared stereo.",c:"every state in the sheet exists (craft rule 8)"},
+  {id:"p1-fade",s:"wait",t:"Set the stamp fade and how stamps stack on a slice hit again",d:"Proposed: bright at its tick, gone after about 4 bars (or the internal-clock equivalent); a fresh stamp sits over an old one.",c:"a fresh stamp always reads over an old one; at fast ticks the well stays readable"},
+  {id:"p1-colours",s:"wait",t:"Settle the colours and the ten symbols (five Bend, five Break)",d:`Proposal: Bend violet (#9d8fe0), Break patina green (#84c7a8), ochre only for Freeze and the tick lamp, silence hatched pale, direction shown by the playhead's shape. My pick: accept it. One thing to weigh: in Scatter the same violet and green mean layer A and layer B, so the two colours would mean different things in two plug-ins (both stay data colours, never state, so the family rule holds).`,c:"each symbol reads at its real size at 100% and at 200%"},
+  {id:"p1-words",s:"wait",t:"Write the readout wording for every option and combination",d:"Plex Mono, fixed width, a few words per tick (e.g. REVERSE · 2 OCT · JUMP 4/8), each held at least about 250 ms. I can draft the full list for you to edit if that helps.",c:"the longest readout fits its slot at a fixed width"},
+  {id:"p1-corrupt",s:"wait",t:"Corrupt in the waveform: now or a later layer?",d:"Steps for Decimate, gaps for Dropout, flattened peaks for Destroy, grain for Vinyl. My pick: a later layer, after the stamps work; it costs more and the view reads without it.",c:"the answer is written in Splinter's decisions"}]},
+ {n:"Phase 2 · Build",m:"Delegated once the target is approved.",items:[
+  {id:"p2-tape",s:"todo",t:"Tape strip with write head and window bracket",c:"Freeze stops the head and the strip goes still; changing Time moves the bracket"},
+  {id:"p2-well",s:"todo",t:"Well: lit slice, jump arc, speed trails, silence hatching, playhead shape for direction",c:"a tape stop's trail shrinks to nothing; a jump draws its arc from the old head to the new one"},
+  {id:"p2-readout",s:"todo",t:"Readout, holding each event at least about 250 ms",c:"at the fastest clock every word is still readable"},
+  {id:"p2-stamps",s:"todo",t:"Fading stamps on the slices each tick acted on, with symbols at the edge",c:"a stamp is bright at its tick and gone after about 4 bars; left and right stay in their halves"},
+  {id:"p2-break",s:"todo",t:"Break this bar's waiting mark at the well's right edge",c:"armed: it waits at the edge; playing: it flashes across the slice it hits"},
+  {id:"p2-micro",s:"todo",t:"Micro mode: readout dimmed and empty, no stamps",c:"switching modes moves nothing on screen"}]},
+ {n:"Phase 3 · Checks",m:"Delegated, then you look at the evidence.",items:[
+  {id:"p3-compare",s:"todo",t:"Compare the build with the target (lever-design/tools/compare.py)",c:"only differences that depend on the sample (waveform shape, the dice) remain"},
+  {id:"p3-checkpoints",s:"todo",t:"Run checkpoint6 and checkpoint7",c:"everything passes at strictness 10; state from v1.0.0 still loads"},
+  {id:"p3-cost",s:"todo",t:"Measure UI cost at 60 Hz with fast ticks",c:"no audio-thread allocations; editor CPU stays where it was"},
+  {id:"p3-live",s:"todo",t:"Play it in Live Lite for a session",c:"after hearing a glitch you can tell what made it within a second"}]}
+];
+const LABEL={done:"Done",prog:"In progress",wait:"Waiting on you",todo:"To do"};
+let state={},db=null;
+function render(){
+  const root=document.getElementById('ph');
+  root.innerHTML='';
+  for(const ph of P){
+    const done=ph.items.filter(i=>(state[i.id]?.done)||(i.s==='done'&&state[i.id]?.done!==false)).length;
+    const card=document.createElement('article');card.className='ph';
+    card.innerHTML=`<header><h3>${esc(ph.n)}</h3><span class="count">${done} / ${ph.items.length} done</span></header><div class="meta">${esc(ph.m)}</div>`;
+    for(const i of ph.items){
+      const st=state[i.id]||{};const isDone=st.done!==undefined?!!st.done:i.s==='done';
+      const s=isDone?'done':i.s;
+      const row=document.createElement('div');row.className='row'+(isDone?' isdone':'');
+      row.innerHTML=`<input type="checkbox" id="c-${i.id}" aria-label="Done: ${esc(i.t)}" ${isDone?'checked':''}>
+       <div><div class="top"><label class="t" for="c-${i.id}">${esc(i.t)}</label><span class="badge b-${s}">${LABEL[s]}</span></div>
+       ${i.d?`<div class="d">${i.d}</div>`:''}<span class="chk">${esc(i.c)}</span>
+       <textarea id="n-${i.id}" rows="1" placeholder="Notes for Claude…" aria-label="Notes on: ${esc(i.t)}"></textarea></div>`;
+      const ta=row.querySelector('textarea');ta.value=st.note||'';
+      row.querySelector('input').addEventListener('change',e=>save(i.id,{done:e.target.checked},true));
+      let tm;ta.addEventListener('input',e=>{clearTimeout(tm);const v=e.target.value;tm=setTimeout(()=>save(i.id,{note:v},false),700);});
+      card.appendChild(row);
+    }
+    root.appendChild(card);
+  }
+}
+async function save(id,patch,rerender){
+  state[id]=Object.assign({},state[id],patch,{at:new Date().toISOString()});
+  if(rerender)render();
+  if(!db){setStatus('Not saved: open this signed in on claude.ai to keep ticks and notes.');return;}
+  try{await db.collection('items').doc(id).set(state[id]);setStatus('Saved.');}catch(e){setStatus('Could not save just now. Try again in a moment.');}
+}
+function setStatus(t){document.getElementById('status').textContent=t;}
+render();
+(async()=>{
+  const timer=setTimeout(()=>setStatus('Ticks did not load. Refresh to try again.'),10000);
+  try{db=await window.claude?.use?.('db');}catch(e){db=null;}
+  if(!db){clearTimeout(timer);setStatus('Read-only here: ticks and notes save when you open this signed in on claude.ai.');return;}
+  db.collection('items').onSnapshot(snap=>{clearTimeout(timer);
+    const typing=document.activeElement&&document.activeElement.tagName==='TEXTAREA';
+    snap.docs.forEach(d=>{state[d.id]=d.data();});
+    if(!typing)render();
+    setStatus('Ticks and notes save as you go, and Claude reads them next session.');
+  },()=>{clearTimeout(timer);setStatus('Ticks did not load. Refresh to try again.');});
+})();
+
+const D=[
+ ["B1","The buffer view's job is clear feedback on the changes Splinter is making.","George"],
+ ["B2","Both words and symbols: a readout names each tick in a few words (Plex Mono, fixed width, each held at least about 250 ms); symbols mark the changes in the well.","George"],
+ ["B3","In Micro mode the readout switches off.","George"],
+ ["B4","The readout keeps its place in Micro, dimmed and empty, so the layout never moves when you switch modes.","Claude proposed, George approved"],
+ ["B5","A thin tape strip (about 14 px) above the well shows the whole 65 s recording, the write head, and the window as a bracket. On Freeze the write head stops.","Claude proposed, George approved"],
+ ["B6","A separate history lane under the well, 4 bars or 32 ticks. Superseded by B8.","Claude proposed, George approved, then changed",1],
+ ["B7","Break this bar waiting at the history lane's right edge. Superseded by B9.","Claude proposed, George approved, then changed",1],
+ ["B8","The colour lives in the well, with no lane underneath. Each tick stamps the slice it acted on (violet Bend, green Break, its symbol at the slice's edge) and the stamp fades over about 4 bars, so history reads as decay: bright is now, faint is a while ago. Left in the top half, right in the bottom. The well takes the lane's height.","George"],
+ ["B9","Break this bar waits at the well's right edge while armed, then flashes across the slice it hits when it plays.","Claude proposed, George approved"]
+];
+document.getElementById('log').innerHTML=D.map(d=>`<div class="dec${d[3]?' gone':''}"><span class="id">${d[0]}</span><p>${esc(d[1])}</p><span class="who">${esc(d[2])} · 12 Dec 2026</span></div>`).join('');
+
+// the sketch's waveforms and stamps
+let s=7;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+const wave=(x0,x1,cy,h,n)=>{let up=[],dn=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;const a=h*(0.25+0.75*Math.abs(Math.sin(i/7))*r());up.push(`${x.toFixed(1)},${(cy-a).toFixed(1)}`);dn.unshift(`${x.toFixed(1)},${(cy+a).toFixed(1)}`)}return 'M'+up.join(' L')+' L'+dn.join(' L')+'Z'};
+document.getElementById('tapewave').setAttribute('d',wave(22,820,23,7,200));
+document.getElementById('wl').setAttribute('d',wave(24,876,144,38,220));
+document.getElementById('wr').setAttribute('d',wave(24,876,246,38,220));
+document.getElementById('slices').innerHTML=[1,2,3,4,5,6,7].map(k=>{const x=20+860*k/8;return `<line x1="${x}" y1="93" x2="${x}" y2="297"/>`}).join('');
+const cols=['#9d8fe0','#84c7a8'];const W=860/8;
+const S=[[3,0,1,0],[3,1,0,.05],[6,0,0,.3],[0,1,1,.45],[5,1,1,.6],[4,0,0,.75],[1,0,1,.9],[7,1,0,.85]];
+document.getElementById('stamps').innerHTML=S.map(([k,h,c,a])=>{const x=20+k*W,y=h?196:93,o=(0.42*(1-a)+0.04).toFixed(2),so=(1-a*0.8).toFixed(2);
+ const sym=c?`<rect x="${x+6}" y="${y+6}" width="10" height="10" fill="none" stroke="${cols[c]}" stroke-opacity="${so}" stroke-width="1.5"/><line x1="${x+11}" y1="${y+6}" x2="${x+11}" y2="${y+16}" stroke="${cols[c]}" stroke-opacity="${so}" stroke-width="1.5"/>`:`<path d="M${x+6} ${y+16} Q${x+11} ${y+4} ${x+16} ${y+16}" fill="none" stroke="${cols[c]}" stroke-opacity="${so}" stroke-width="1.5"/>`;
+ return `<rect x="${x+1}" y="${y+1}" width="${W-2}" height="100" fill="${cols[c]}" fill-opacity="${o}"/>${sym}`}).join('');
+}
+</script>
