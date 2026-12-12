@@ -43,43 +43,35 @@ void BufferView::tick()
 
 void BufferView::paint (juce::Graphics& g)
 {
-    auto r = getLocalBounds().toFloat();
-    g.setColour (colours::panel);
-    g.fillRoundedRectangle (r, 6.0f);
-    g.setColour (frozen ? colours::freeze : colours::line.interpolatedWith (colours::text, 0.25f * tickFlash));
-    g.drawRoundedRectangle (r.reduced (0.5f), 6.0f, frozen ? 1.6f : 1.0f);
-
-    auto inner = r.reduced (10.0f, 22.0f);
-    const float laneH = inner.getHeight() * 0.5f;
+    // Graphite (B11): the editor draws the well; this draws inside it, at the design's places (well-relative px): the
+    // caption at the top left, the readout slot at the top right with the tick lamp, the window from y 74 to 304.
+    // Part 2 of the build adds the tape strip, the readout's words and the stamps (B1-B9).
+    const auto inner = juce::Rectangle<float> (16.0f, 74.0f, 764.0f, 230.0f);
     if (wLen < 2.0)
     {
         g.setColour (colours::dim);
-        g.setFont (juce::FontOptions (13.0f));
+        g.setFont (font (13.0f));
         g.drawText ("Waiting for the first tick", inner, juce::Justification::centred);
     }
     else
     {
-        drawLane (g, inner.withHeight (laneH).reduced (0, 2), 0);
-        drawLane (g, inner.withTrimmedTop (laneH).reduced (0, 2), 1);
+        drawLane (g, inner.withHeight (112.0f), 0);
+        drawLane (g, inner.withTrimmedTop (117.0f), 1);
+        g.setColour (juce::Colour (0xff26282c));
+        g.fillRect (inner.getX(), inner.getY() + 114.0f, inner.getWidth(), 1.0f);
     }
 
-    // Caption: what the window is.
-    const double sr = std::max (1.0, engine.sampleRate());
-    juce::String info = (clockText ? clockText() + "   " : juce::String()) + juce::String (wLen / sr, wLen / sr < 1.0 ? 3 : 2) + " s window";
-    if (pieces[0] > 1 || pieces[1] > 1)
-        info << "   " << pieces[0] << (pieces[1] != pieces[0] ? "/" + juce::String (pieces[1]) : juce::String()) << " slices";
-    drawCaption (g, info, getLocalBounds().reduced (12, 4).removeFromTop (16), colours::dim);
-    const auto fmt = [] (float s) { return (s < 0.0f ? "-" : "") + juce::String (std::abs (s), 2) + "x"; };
-    drawCaption (g, "L " + fmt (speed[0]) + "   R " + fmt (speed[1]), getLocalBounds().reduced (12, 4).removeFromBottom (16), colours::dim,
-                 juce::Justification::centredRight);
+    // Caption: what the window is ("Buffer · 1/4 · 8 slices · unique dice").
+    caption (g, clockText ? clockText() : juce::String ("Buffer"), 16.0f, 20.5f);
+    // Until the readout's words arrive (part 2): the voices' speeds, or Frozen, in the readout's slot.
+    const auto fmt = [] (float s) { return (s < 0.0f ? kMinus : juce::String()) + juce::String (std::abs (s), 2) + u8 ("\xc3\x97"); };
+    const auto slot = frozen ? juce::String ("FROZEN") : "L " + fmt (speed[0]) + kDot + "R " + fmt (speed[1]);
+    textAt (g, slot, 380.0f, 19.0f, 370.0f, mono (13.0f), frozen ? colours::ochre : colours::text, juce::Justification::right);
     if (clipFlash > 0.0f)
-        drawCaption (g, "Clip", getLocalBounds().reduced (12, 4).removeFromBottom (16), colours::corrupt.withAlpha (std::min (1.0f, 2.0f * clipFlash)),
-                     juce::Justification::centredLeft);
-    if (frozen)
-        drawCaption (g, "Frozen", getLocalBounds().reduced (12, 4).removeFromTop (16), colours::freeze, juce::Justification::centredRight);
+        textAt (g, "CLIP", 16.0f, 62.5f, 100.0f, capFont (9.5f), colours::ochre.withAlpha (std::min (1.0f, 2.0f * clipFlash)));
     // The tick lamp.
-    g.setColour (colours::text.withAlpha (0.15f + 0.85f * tickFlash));
-    g.fillEllipse (r.getRight() - 14.0f, r.getBottom() - 30.0f, 6.0f, 6.0f);
+    g.setColour (colours::ochre.withAlpha (0.15f + 0.85f * tickFlash));
+    g.fillEllipse (772.0f, 15.0f, 6.0f, 6.0f);
 }
 
 void BufferView::drawLane (juce::Graphics& g, juce::Rectangle<float> lane, int ch)
@@ -123,7 +115,7 @@ void BufferView::drawLane (juce::Graphics& g, juce::Rectangle<float> lane, int c
         }
         if (mx < mn) continue;
         const bool inWindow = a >= wStart - spp;
-        g.setColour (inWindow ? colours::buffer.withAlpha (0.9f) : colours::buffer.withAlpha (0.22f));
+        g.setColour (inWindow ? colours::buffer.withAlpha (0.86f) : colours::buffer.withAlpha (0.22f));
         const float y0 = mid - std::clamp (mx, -1.0f, 1.0f) * half, y1 = mid - std::clamp (mn, -1.0f, 1.0f) * half;
         g.fillRect (lane.getX() + (float) x, y0, 1.0f, std::max (1.0f, y1 - y0));
     }
@@ -161,6 +153,6 @@ void BufferView::drawLane (juce::Graphics& g, juce::Rectangle<float> lane, int c
     const float d = speed[c] < 0.0f ? -6.0f : 6.0f;
     arrow.addTriangle (hx, lane.getY(), hx, lane.getY() + 8.0f, hx + d, lane.getY() + 4.0f);
     g.fillPath (arrow);
-    drawCaption (g, ch == 0 ? "L" : "R", lane.toNearestInt().removeFromLeft (14).removeFromBottom (14), colours::faint);
+    textAt (g, ch == 0 ? "L" : "R", lane.getX() + 6.0f, lane.getY() + 10.5f, 20.0f, mono (10.0f), colours::dim);
 }
 } // namespace fault::ui

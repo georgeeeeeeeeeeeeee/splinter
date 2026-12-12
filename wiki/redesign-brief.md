@@ -5,7 +5,7 @@ and the buffer view plan (decisions B1-B10). It follows Scatter's brief (~/claud
 what Scatter's build taught us. George had no source files, states sheet or answers to the open points; he said
 "You go for it" to Claude's defaults, recorded as B11-B19 in [[decisions]]. Read all of it before writing code.*
 
-**Status: ready to build.**
+**Status: part 1 built 12 Dec 2026 (the target rebuilt, the frame); part 2 (the buffer view, the states sheet) next.**
 
 ## 1. Scope
 UI only. No change under `source/dsp/` (it stays JUCE-free), to parameter IDs, ranges, defaults, latency or the

@@ -10,5 +10,7 @@ if ($LASTEXITCODE -ne 0) { throw "preset check failed (drums)" }
 if ($LASTEXITCODE -ne 0) { throw "preset check failed (voice)" }
 New-Item -ItemType Directory -Force -Path build\renders\ui | Out-Null
 & $P.FullName --snapshot build\renders\ui\main.png --in build\fixtures\drums.wav --preset "Gate Chop" --seconds 5.2
-& $P.FullName --snapshot build\renders\ui\mod.png --in build\fixtures\drums.wav --preset "Total Fault" --drawer mod
-& $P.FullName --snapshot build\renders\ui\settings.png --in build\fixtures\drums.wav --drawer settings
+& $P.FullName --snapshot build\renders\ui\mod.png --in build\fixtures\drums.wav --preset "Total Fault" --tab modulation
+& $P.FullName --snapshot build\renders\ui\settings.png --in build\fixtures\drums.wav --tab settings
+& $P.FullName --snapshot build\renders\ui\midi.png --in build\fixtures\drums.wav --tab midi
+& $P.FullName --editor-check

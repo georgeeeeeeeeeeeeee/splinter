@@ -1,5 +1,5 @@
 #pragma once
-// The buffer view (brief §5): the active window's waveform (left channel above, right below) with its
+// The buffer view (brief §5; Graphite well since 12 Dec 2026, B11): the active window's waveform (left channel above, right below) with its
 // slice divisions, each voice's playhead (teal forward, amber reverse), silenced spans hatched, a ghost
 // of the older audio that was in view when Time shrinks, and a flash on every tick and slice jump.
 // Reads only the engine's atomics and its lock-free overview.

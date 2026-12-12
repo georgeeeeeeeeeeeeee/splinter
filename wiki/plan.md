@@ -6,7 +6,8 @@
 ## Phase 1 · Target design - 6 / 7
 - Done 12 Dec: the public repo gets lever-design as a git submodule (B10). Check: fresh recursive clone.
 - Done 12 Dec: George's whole-window design (PDF); build brief written (wiki/redesign-brief.md), defaults B11-B19 (colours, fade, Corrupt later, wording drafted by Claude).
-- To do (build part 1): rebuild the design as design/target.html and draw the states sheet (Claude's draft). Check: target render matches the concept, every region at 0,0; George looks at the states.
-## Phase 2 · Build (brief section 7: part 1 the frame, part 2 the buffer view) - 0 / 7
-- To do: part 1, the frame (header, Damage, plates, bay, help line, scaling, Spotlight). Check: compare.py per region.
+- Done 12 Dec: George's design rebuilt as design/target.html (design/splinter_build.py); every region within half a pixel of his picture except the knobs and plate (his render lacked the materials). Check: compare.py of the --v0 render against splinter-graphite-concept@2x.png.
+- To do (part 2): the states sheet (Claude's draft, design/states.html). Check: George looks at it.
+## Phase 2 · Build (brief section 7: part 1 the frame, part 2 the buffer view) - 1 / 7
+- Done 12 Dec: part 1, the frame (header, Damage, plates, bay with Modulation / MIDI / Settings, help line, 100-200 %, Spotlight). Check: checks/target.sh, every region at shift 0,0 except the well's part-2 content (readout, tape strip) and half-pixel residuals; fault-presets --editor-check (every parameter has a control, no overlaps on any tab, B14/B16/B17/B18 texts).
 ## Phase 3 · Checks - 0 / 4

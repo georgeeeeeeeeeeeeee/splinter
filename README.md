@@ -49,34 +49,31 @@ Corrupt Set "Original 3" limits it to Decimate, Dropout and Destroy; DJ Filter a
 - **Sources:** Mod 1–4 (sine, triangle, saw, square, S&H, smooth random; free 0.01–40 Hz, or synced from 1/32 to 8 bars with dotted and triplet lengths; phase; unipolar or bipolar), Env (an envelope follower on the input), and CC 1–4.
 - **Routes:** 8 slots, each a source, a destination (Time, Repeats, Mix, Bend, Break, Corrupt) and a depth from −100% to +100%. Modulation is added to the knob and clamped; it never moves the knob itself, so host automation and modulation stack.
 - **Attenuators:** Bend Atten, Break Atten and Corrupt Atten scale all modulation into those three. Bend Atten doesn't apply in Micro mode.
-- **CC lanes:** default CC 1 (mod wheel), 16, 17, 18. To learn one, click its "CC# …" button in the mod drawer and move a controller.
+- **CC lanes:** default CC 1 (mod wheel), 16, 17, 18. To learn one, click its lane in the MIDI tab and move a controller.
 - **Gate notes:** Freeze C1, Bend C#1, Break D1, Corrupt D#1, Reset E1, Note clock F1 (Live's numbering, C3 = 60). Each is learnable with its button.
   - Gate Mode Latching: each note-on flips the toggle.
   - Gate Mode Momentary: the toggle is flipped while the note is held.
   - The Bend and Break gates act on the current mode's toggle. The Corrupt gate steps to the next type (Corrupt As Reset makes it a Reset instead).
-  - To learn a gate note, click it in the settings drawer and play a note.
+  - To learn a gate note, click it in the MIDI tab and play a note.
 - **Clock = Note:** each F1 note-on is a pulse, and Time picks the div/mult. If the pulses stop, the clock carries on at the last rate after four intervals.
-- **Restore defaults** (settings drawer) resets the settings the brief lists and clears the routes.
+- **Restore defaults** (Settings tab) resets the settings the brief lists and clears the routes.
 
-In Live: put Splinter on an audio track, make a MIDI track, and set its MIDI To to the Splinter track. Drop `tools/live/fault-stage5-gates.mid` onto that MIDI track; it's the same 4 bars as the `drums-gates-clip` render. The settings drawer's "MIDI in" lines show each event's sample offset in its block.
+In Live: put Splinter on an audio track, make a MIDI track, and set its MIDI To to the Splinter track. Drop `tools/live/fault-stage5-gates.mid` onto that MIDI track; it's the same 4 bars as the `drums-gates-clip` render. The MIDI tab's "MIDI in" lines show the last few events.
 
 `scripts/checkpoint5.sh` (or `.ps1`) renders the Stage 5 set into `build/renders/stage5`. `tools/make_stage5_settings.py` regenerates the settings and the MIDI clip.
 
 ## The editor
 
-- **Left, Buffer:** Time, Repeats, Mix. **Right, Damage:** Bend, Break, Corrupt, each with its on button or type below.
-- **Centre, the buffer view:** the active window (left channel above, right below).
-  - Slice lines, with the playing slice lighter; it flashes violet when the slice jumps.
-  - Each playhead is white going forward and amber in reverse.
-  - Silence is hatched red.
-  - When Time shrinks, the older audio stays in view as a ghost to the left of the window and fades out.
-  - Every tick flashes the window and the lamp in the corner. A blue border means frozen.
-- **Knob readouts** speak the knob's language: Time as a note length (Host) or seconds/Hz (Internal), Bend as a zone and position (Macro) or octaves (Micro), Corrupt as the Decimate preset name, the filter frequency, and so on.
-  - The lime ring on a knob shows where modulation has taken it.
-- **Mod drawer:** modulators with scopes, the envelope follower, CC lanes (learn), and the 8 routes. Drag a source chip onto any of the six knobs to route it (50% depth, or the existing route if there is one).
-- **Settings drawer:** windowing, width, stereo, seed, note-to-speed, attenuators, gate and freeze behaviour, Corrupt set and Corrupt-as-reset, Output clip (a safety clipper, on by default: untouched below −1 dBFS, never above 0 dBFS; "Clip" lights in the buffer view when it acts), gate notes (learn), Restore defaults, and a MIDI-in readout.
-- **Break this bar** (the strip along the bottom): press it and the next bar line is glitched: the whole bar, two bars, or just its last beat or two leading into the downbeat. Then it snaps back clean on the downbeat. Amount sets how hard it breaks. **Every** 2/4/8/16 bars breaks the end of every Nth bar by itself, each with Chance. It also works as a host parameter (map it to a key in Live) and on a gate note you learn. The button blinks while armed and lights while it plays. Details: SPEC_NOTES N46.
-- **Resizable:** fixed ratio, from 80% to 200% of 900 × 600.
+The Lever look in Graphite (black anodised, the same family as Lever's other plug-ins), 1280 × 820, at 100, 125, 150 or 200 % from the menu at the right of the help line.
+
+- **Header:** preset (with Save, Next, Previous in its menu), Mode (Macro / Micro), Clock (Internal / Host / Note) and its step as a note value, Freeze (its lamp lights while frozen, from the button or a gate), Reset.
+- **The buffer:** the active window, left channel above right, with its slices (the playing one lighter, flashing on a jump), playheads, silence hatched, and the older audio as a ghost when Time shrinks. The lamp at the top right flashes on every tick.
+- **Damage:** Bend, Break and Corrupt, each with a line saying what it's doing (the zone and its options in Macro, the speed or slice in Micro, Corrupt's type and step), On keys (Reverse and Silence in Micro), and the five Corrupt types.
+- **Buffer:** Time, Repeats, Mix; Windowing, Width, Output. **Break this bar:** the key, Length, Every, Amount, Chance. **Dice:** Stereo, Note→speed, Seed (0 = new each run), Corrupt set.
+  - A thin ring on a knob shows where modulation has taken it.
+- **Lower bay:** Modulation (Mod 1–4 and Env: shape, polarity, rate (click its value to sync it), phase; the routes, source → destination and a depth bar), MIDI (gate notes, Gate Mode, CC lanes, MIDI in) and Settings (Freeze button, attenuators, Corrupt gate resets, Output clip, Restore defaults).
+- **Help line:** hover over any control and it says what it does.
+- **Break this bar:** press it and the next bar line is glitched: the whole bar, two bars, or just its last beat or two leading into the downbeat. Then it snaps back clean on the downbeat. Amount sets how hard it breaks. **Every** 2/4/8/16 bars breaks the end of every Nth bar by itself, each with Chance. It also works as a host parameter (map it to a key in Live) and on a gate note you learn. Its lamp blinks while armed and lights while it plays. Details: SPEC_NOTES N46.
 
 ## Presets
 

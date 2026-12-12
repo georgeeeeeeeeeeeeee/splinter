@@ -13,6 +13,11 @@
 // Use: Spotlight::tag (component, "paramID") on each control (several may share an ID), make one
 // Spotlight over the editor's content (added last, bounds = content), and set onReveal if some controls
 // can be hidden.
+//
+// Style (added 12 Dec 2026 for the Lever look, Lilt first): `style` sets the glow and tag colours, the tag's font and
+// separator, and an optional paintGlow callback that draws the glow itself (e.g. a ring round a knob). The defaults are
+// the look every plug-in had before, so a copy that never touches `style` behaves and looks exactly as it did.
+// isLit (id) says whether a parameter is showing now (to colour its value text).
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -58,6 +63,23 @@ public:
     std::function<bool (const juce::String& paramID)> ignore;
     bool active = true;
 
+    struct Style
+    {
+        juce::Colour glow { 0xffffd166 }, tagBack { 0xff15171a }, tagText { 0xffffd166 };
+        juce::Font tagFont { juce::FontOptions (13.0f, juce::Font::bold) };
+        juce::String separator { ":  " };
+        bool tagOutline = true;
+        float tagHeight = 22.0f, tagPadding = 26.0f;   // the pill's height, and its width beyond the text
+        // Draws the glow for `target` (area = its bounds in this component); a = 0..1 as it fades. Unset: the default.
+        std::function<void (juce::Graphics&, juce::Component& target, juce::Rectangle<float> area, float a)> paintGlow;
+    } style;
+
+    bool isLit (const juce::String& paramID) const
+    {
+        for (const auto& h : hits_) if (h.id == paramID) return true;
+        return false;
+    }
+
     void paint (juce::Graphics& g) override
     {
         const double now = juce::Time::getMillisecondCounterHiRes();
@@ -65,10 +87,12 @@ public:
         {
             const float a = alpha (h, now);
             if (a <= 0.0f || h.target == nullptr || ! visible (*h.target)) continue;
-            const auto r = getLocalArea (h.target.getComponent(), h.target->getLocalBounds()).toFloat().expanded (3.0f);
-            g.setColour (kGlow.withAlpha (0.16f * a));
+            const auto area = getLocalArea (h.target.getComponent(), h.target->getLocalBounds()).toFloat();
+            if (style.paintGlow) { style.paintGlow (g, *h.target, area, a); continue; }
+            const auto r = area.expanded (3.0f);
+            g.setColour (style.glow.withAlpha (0.16f * a));
             g.fillRoundedRectangle (r, 6.0f);
-            g.setColour (kGlow.withAlpha (0.9f * a));
+            g.setColour (style.glow.withAlpha (0.9f * a));
             g.drawRoundedRectangle (r, 6.0f, 2.0f);
         }
         // The tags, newest first, along the top centre.
@@ -77,14 +101,18 @@ public:
         {
             const float a = alpha (*it, now);
             if (a <= 0.0f) continue;
-            const juce::String text = it->name + ":  " + it->value;
-            const juce::Font f (juce::FontOptions (13.0f, juce::Font::bold));
-            const float w = juce::GlyphArrangement::getStringWidth (f, text) + 26.0f, h = 22.0f;
+            const juce::String text = it->name + style.separator + it->value;
+            const juce::Font f (style.tagFont);
+            const float w = juce::GlyphArrangement::getStringWidth (f, text) + style.tagPadding, h = style.tagHeight;
             const juce::Rectangle<float> r ((float) getWidth() * 0.5f - w * 0.5f, y, w, h);
-            g.setColour (juce::Colour (0xff15171a).withAlpha (0.92f * a));
+            g.setColour (style.tagBack.withAlpha (0.92f * a));
             g.fillRoundedRectangle (r, h * 0.5f);
-            g.setColour (kGlow.withAlpha (a));
-            g.drawRoundedRectangle (r.reduced (0.5f), h * 0.5f, 1.2f);
+            if (style.tagOutline)
+            {
+                g.setColour (style.glow.withAlpha (a));
+                g.drawRoundedRectangle (r.reduced (0.5f), h * 0.5f, 1.2f);
+            }
+            g.setColour (style.tagText.withAlpha (a));
             g.setFont (f);
             g.drawText (text, r, juce::Justification::centred);
             y += h + 4.0f;
@@ -100,7 +128,6 @@ private:
     static constexpr const char* kProp = "lvrsSpotlight";
     static constexpr double kHoldMs = 900.0, kFadeMs = 600.0, kQuietMs = 400.0;
     static constexpr int kMaxTags = 3, kPresetLoad = 5;
-    inline static const juce::Colour kGlow { 0xffffd166 };
 
     struct Watch final : public juce::AudioProcessorParameter::Listener
     {

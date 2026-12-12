@@ -7,7 +7,12 @@
 //       renders one preset file (not yet compiled in) through the real processor, for designing presets.
 //       --seed sets a fixed seed after the preset loads, so renders repeat. events.json is a list of
 //       { "time": s, "note": 36, "on": true } and { "time": s, "cc": 1, "value": 0..127 }.
-//   fault-presets --snapshot ui.png --in drums.wav [--preset "Sixteenth Stutter"] [--drawer mod|settings] [--scale 1.5] [--seconds 3]
+//   fault-presets --snapshot ui.png --in drums.wav [--preset "Sixteenth Stutter"] [--tab modulation|midi|settings] [--scale 150]
+//       [--seconds 3] [--2x] [--target]
+//       --2x renders at twice the pixels; --target sets the state George's design shows (wiki/redesign-brief.md 4.1),
+//       for the match against design/target.html. --drawer mod|settings is the old name for --tab.
+//   fault-presets --editor-check: every parameter has one control in the window, no two visible controls overlap on
+//       any tab, and the design's texts (B14 Seed, B16 Damage's lines, B18 clock steps).
 
 #include "plugin/PluginEditor.h"
 #include "plugin/PluginProcessor.h"
@@ -89,6 +94,70 @@ double rms (const juce::AudioBuffer<float>& b, int n)
     return std::sqrt (s / std::max (1, 2 * n));
 }
 } // namespace
+
+// The state George's design shows (wiki/redesign-brief.md 4.1): Macro, Host, Time 1/4, Repeats 8, Mix 50 %, Bend 62 % and
+// Break 48 % with On, Corrupt 35 % Decimate, Break this bar 1 bar every 4 bars, Mod 1 a triangle at 1/8 sync, four routes.
+void setTargetState (fault::FaultProcessor& p)
+{
+    auto& s = p.getApvts();
+    const auto set = [&s] (const char* id, float v) { auto* q = s.getParameter (id); q->setValueNotifyingHost (q->convertTo0to1 (v)); };
+    set ("mode", 0); set ("clockSource", 1); set ("time", 0.5f); set ("repeats", 8); set ("mix", 50); set ("windowing", 2); set ("width", 50); set ("output", 0);
+    set ("bend", 0.62f); set ("bendOnMacro", 1); set ("break", 0.48f); set ("breakOnMacro", 1); set ("corrupt", 0.35f); set ("corruptType", 0); set ("corruptSet", 0);
+    set ("fillLength", 2); set ("fillEvery", 2); set ("fillAmount", 60); set ("fillChance", 50);
+    set ("stereoMode", 0); set ("seed", 0); set ("noteToSpeed", 0); set ("freeze", 0);
+    set ("mod1Shape", 1); set ("mod1Sync", 6); set ("mod1Phase", 0); set ("mod1Polarity", 1);
+    const int src[] = { 1, 5, 6, 2 }, dst[] = { 2, 6, 4, 1 };
+    const float depth[] = { 40, 25, 60, -15 };
+    for (int r = 0; r < 4; ++r)
+    {
+        const juce::String id = "route" + juce::String (r + 1);
+        set ((id + "Source").toRawUTF8(), (float) src[r]); set ((id + "Dest").toRawUTF8(), (float) dst[r]); set ((id + "Depth").toRawUTF8(), depth[r]);
+    }
+}
+
+// The editor's own checks: every parameter has one control; no two visible controls overlap on any tab; the texts.
+int editorCheck()
+{
+    fault::FaultProcessor p;
+    std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+    auto* fe = dynamic_cast<fault::FaultEditor*> (ed.get());
+    int failures = 0;
+    const auto expect = [&failures] (bool ok, const juce::String& what) { std::cout << (ok ? "ok   " : "FAIL ") << what << std::endl; failures += ok ? 0 : 1; };
+    const auto controls = fe->controls();
+    std::map<juce::String, int> count;
+    for (auto& [c, id] : controls) ++count[id];
+    for (auto* prm : p.getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (prm))
+            if (! r->getParameterID().endsWith ("Sync"))   // a modulator's Sync is turned by its Rate knob and the value menu
+                expect (count[r->getParameterID()] >= 1, "a control for " + r->getParameterID());
+    for (int m = 1; m <= 4; ++m) expect (count["mod" + juce::String (m) + "Rate"] == 1, "Mod " + juce::String (m) + " Rate (and Sync) has its knob");
+    for (int tab = 0; tab < 3; ++tab)
+        for (int sub = 0; sub < 5; ++sub)
+        {
+            fe->setBayTab (tab);
+            fe->setModTab (sub);
+            fe->refreshNow();
+            std::vector<std::tuple<juce::Rectangle<int>, juce::String, juce::Component*>> shown;
+            for (auto& [c, id] : controls)
+                if (c->isShowing())
+                    shown.emplace_back (fe->face().getLocalArea (c->getParentComponent(), c->getBounds()), id, c);
+            for (size_t i = 0; i < shown.size(); ++i)
+                for (size_t j = i + 1; j < shown.size(); ++j)
+                    if (std::get<2> (shown[i]) != std::get<2> (shown[j]) && std::get<0> (shown[i]).intersects (std::get<0> (shown[j])))
+                        expect (false, "tab " + juce::String (tab) + "/" + juce::String (sub) + ": " + std::get<1> (shown[i]) + " overlaps " + std::get<1> (shown[j]));
+            if (tab > 0) break;
+        }
+    expect (true, "overlap scan done");
+    setTargetState (p);
+    fe->refreshNow();
+    expect (fe->stepText() == "1/4", "B18: Host, Time at its middle step shows 1/4 (got " + fe->stepText() + ")");
+    expect (fe->seedText() == "0  new each run", "B14: Seed 0 reads '0  new each run' (got " + fe->seedText() + ")");
+    expect (fe->damageValue (0) == "62%", "B17: Bend reads 62% in Macro (got " + fe->damageValue (0) + ")");
+    expect (fe->damageLine (2).startsWith ("Decimate"), "B16: Corrupt's line names its type (got " + fe->damageLine (2) + ")");
+    expect (fe->damageLine (0).contains ("zone"), "B16: Bend's line names its zone (got " + fe->damageLine (0) + ")");
+    std::cout << "Bend: " << fe->damageLine (0) << "\nBreak: " << fe->damageLine (1) << "\nCorrupt: " << fe->damageLine (2) << std::endl;
+    return failures > 0 ? 1 : 0;
+}
 
 int main (int argc, char* argv[])
 {
@@ -199,6 +268,8 @@ int main (int argc, char* argv[])
         return 0;
     }
 
+    if (opt ("--editor-check").isNotEmpty())
+        return editorCheck();
     if (opt ("--snapshot").isNotEmpty())
     {
         fault::FaultProcessor p;
@@ -213,13 +284,16 @@ int main (int argc, char* argv[])
                 }
         }
         const double seconds = opt ("--seconds").isNotEmpty() ? opt ("--seconds").getDoubleValue() : 3.0;
+        if (opt ("--target").isNotEmpty()) setTargetState (p);
         if (in.getNumSamples() > 0) run (p, in, sr, seconds);
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
         auto* fe = dynamic_cast<fault::FaultEditor*> (ed.get());
-        const float scale = opt ("--scale").isNotEmpty() ? (float) opt ("--scale").getDoubleValue() : 1.0f;
-        ed->setSize ((int) (fault::FaultEditor::kBaseW * scale), (int) (fault::FaultEditor::kBaseH * scale));
-        if (opt ("--drawer") == "mod") fe->showDrawer (1);
-        if (opt ("--drawer") == "settings") fe->showDrawer (2);
+        if (opt ("--scale").isNotEmpty()) fe->setScale (opt ("--scale").getIntValue());
+        const auto tab = opt ("--tab").isNotEmpty() ? opt ("--tab") : opt ("--drawer");
+        if (tab == "midi") fe->setBayTab (1);
+        if (tab == "settings") fe->setBayTab (2);
+        if (tab == "mod" || tab == "modulation") fe->setBayTab (0);
+        if (opt ("--target").isNotEmpty()) { fe->presetLabel = "Short circuit"; fe->setBayTab (0); fe->setModTab (0); for (auto& [c, id] : fe->controls()) if (id == "break") fe->setHelpFrom (c); }
         for (int i = 0; i < 30; ++i) fe->refreshNow();   // let scopes and the view fill
         if (opt ("--spotlight-check").isNotEmpty())
         {
@@ -243,11 +317,12 @@ int main (int argc, char* argv[])
             sp.poll();
             expect (sp.newest() == "fillChance", "a preset-sized jump doesn't light");
             hostSet ("envAttack", 0.7f); sp.poll();
-            expect (sp.newest() == "envAttack", "a control in the closed mod drawer lights");
+            expect (sp.newest() == "envAttack", "a control on a hidden tab lights");
             hostSet ("fillLength", 0.0f); sp.poll();
             if (failures > 0) return 1;
         }
-        const auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f);
+        const bool twice = opt ("--2x").isNotEmpty();
+        const auto img = ed->createComponentSnapshot (ed->getLocalBounds(), true, twice ? 2.0f : 1.0f);
         const auto f = cwd.getChildFile (opt ("--snapshot"));
         f.deleteFile();
         juce::FileOutputStream os (f);
@@ -256,6 +331,6 @@ int main (int argc, char* argv[])
         std::cout << "wrote " << f.getFullPathName() << std::endl;
         return 0;
     }
-    std::cerr << "usage: fault-presets --check --in in.wav [--out dir] | --snapshot ui.png --in in.wav [--preset name] [--drawer mod|settings]" << std::endl;
+    std::cerr << "usage: fault-presets --check --in in.wav [--out dir] | --snapshot ui.png --in in.wav [--preset name] [--tab modulation|midi|settings] [--2x] [--target] | --editor-check" << std::endl;
     return 1;
 }

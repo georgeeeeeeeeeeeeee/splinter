@@ -9,5 +9,7 @@ P=build/tools/presets/FaultPresets_artefacts/Release/FaultPresets
 "$P" --check --in build/fixtures/voice.wav --out build/renders/presets/voice
 mkdir -p build/renders/ui
 "$P" --snapshot build/renders/ui/main.png --in build/fixtures/drums.wav --preset "Gate Chop" --seconds 5.2
-"$P" --snapshot build/renders/ui/mod.png --in build/fixtures/drums.wav --preset "Total Fault" --drawer mod
-"$P" --snapshot build/renders/ui/settings.png --in build/fixtures/drums.wav --drawer settings
+"$P" --snapshot build/renders/ui/mod.png --in build/fixtures/drums.wav --preset "Total Fault" --tab modulation
+"$P" --snapshot build/renders/ui/settings.png --in build/fixtures/drums.wav --tab settings
+"$P" --snapshot build/renders/ui/midi.png --in build/fixtures/drums.wav --tab midi
+"$P" --editor-check

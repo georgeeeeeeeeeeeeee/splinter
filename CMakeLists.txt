@@ -27,12 +27,13 @@ include(cmake/PluginIds.cmake)
 add_subdirectory(source/dsp)
 
 # The shared Lever look (lever-design D5): a git submodule, pinned. Clone with --recursive, or run
-# `git submodule update --init`. The Graphite redesign links it (wiki/plan.md, buffer view Phase 2); until then
-# it is only located, so a clone without it still builds.
+# `git submodule update --init`. The Graphite editor (wiki/decisions.md B11) links LeverLook.h and the Graphite assets.
 set(LEVER_DESIGN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lever-design" CACHE PATH "The shared Lever look")
 if(NOT EXISTS "${LEVER_DESIGN_DIR}/cmake/LeverDesign.cmake")
-    message(STATUS "lever-design not found at ${LEVER_DESIGN_DIR}: run `git submodule update --init` (needed once the redesign lands)")
+    message(FATAL_ERROR "lever-design not found at ${LEVER_DESIGN_DIR}: run `git submodule update --init`")
 endif()
+include("${LEVER_DESIGN_DIR}/cmake/LeverDesign.cmake")
+lever_design_assets(SplinterAssets FINISH graphite)
 
 # ---- Plugin -----------------------------------------------------------------
 set(FAULT_FORMATS VST3 Standalone)
@@ -66,12 +67,10 @@ target_sources(fault_plugin_code INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/source/plugin/PluginEditor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/source/plugin/TablesJson.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/source/plugin/Presets.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/ui/BufferView.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/ui/ModDrawer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/ui/SettingsDrawer.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/ui/BufferView.cpp)
 target_include_directories(fault_plugin_code INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/source)
 target_compile_definitions(fault_plugin_code INTERFACE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
-target_link_libraries(fault_plugin_code INTERFACE fault_dsp FaultPresetData juce::juce_audio_utils)
+target_link_libraries(fault_plugin_code INTERFACE fault_dsp FaultPresetData SplinterAssets lever_design juce::juce_audio_utils)
 # Dev builds watch tuning/macro_tables.json and hot-reload it (brief §3.6). Release builds turn this off
 # and use the baked tables (fault-render --bake-tables).
 option(FAULT_DEV_TABLES "Plug-in hot-reloads tuning/macro_tables.json" ON)
