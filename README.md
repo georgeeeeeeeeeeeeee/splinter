@@ -67,7 +67,11 @@ In Live: put Splinter on an audio track, make a MIDI track, and set its MIDI To 
 The Lever look in Graphite (black anodised, the same family as Lever's other plug-ins), 1280 × 820, at 100, 125, 150 or 200 % from the menu at the right of the help line.
 
 - **Header:** preset (with Save, Next, Previous in its menu), Mode (Macro / Micro), Clock (Internal / Host / Note) and its step as a note value, Freeze (its lamp lights while frozen, from the button or a gate), Reset.
-- **The buffer:** the active window, left channel above right, with its slices (the playing one lighter, flashing on a jump), playheads, silence hatched, and the older audio as a ghost when Time shrinks. The lamp at the top right flashes on every tick.
+- **The buffer:** the active window, left channel above right, with its slices, playheads, silence hatched, and the older audio as a ghost when Time shrinks.
+  - The readout at the top right names what each tick did ("REVERSE · 2 OCT · JUMP 4/8"), each reading held long enough to read; its lamp flashes on every tick. In Micro it stays empty.
+  - The tape strip shows the whole 65 s recording as a loop: the write head going round (it stops on Freeze) and the window as a bracket.
+  - Each tick stamps the slice it acted on, violet for Bend and green for Break, fading over about four bars, so bright is now and faint is a while ago. A jump draws a dashed arc; the playing slice is lit up to the head.
+  - Break this bar waits at the right edge while armed and flashes across the slice it hits while it plays.
 - **Damage:** Bend, Break and Corrupt, each with a line saying what it's doing (the zone and its options in Macro, the speed or slice in Micro, Corrupt's type and step), On keys (Reverse and Silence in Micro), and the five Corrupt types.
 - **Buffer:** Time, Repeats, Mix; Windowing, Width, Output. **Break this bar:** the key, Length, Every, Amount, Chance. **Dice:** Stereo, Note→speed, Seed (0 = new each run), Corrupt set.
   - A thin ring on a knob shows where modulation has taken it.

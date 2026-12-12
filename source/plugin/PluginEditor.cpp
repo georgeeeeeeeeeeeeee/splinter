@@ -678,11 +678,14 @@ void FaultEditor::SizeButton::paint (juce::Graphics& g)
 // ---- timer -----------------------------------------------------------------------------------------------------------
 void FaultEditor::timerCallback()
 {
-    // New ticks from the engine, in order (dsp/TickTap.h); kept for the buffer view.
+    // New ticks from the engine, in order (dsp/TickTap.h); kept for the buffer view (no stamps in Micro).
+    view.setMicro (raw ("mode") > 0.5f);
     tickTap.drain (proc.engine(), [this] (const fault::dsp::TickEvent& t) {
         recent.push_back (t);
         if (recent.size() > kTickHistory) recent.erase (recent.begin());
+        view.addTick (t);
     });
+    view.setFill (proc.engine().status().fill.load (std::memory_order_relaxed));
     {
         auto* under = juce::Desktop::getInstance().getMainMouseSource().getComponentUnderMouse();
         if (under != nullptr && (under == this || isParentOf (under))) helpOver = under == &sizeButton ? nullptr : under;
@@ -693,8 +696,8 @@ void FaultEditor::timerCallback()
     // The On keys act on the current mode's toggle (DECISIONS D9): Reverse and Silence in Micro.
     bendOn->attach (p (micro ? "bendOnMicro" : "bendOnMacro"));
     breakOn->attach (p (micro ? "breakOnMicro" : "breakOnMacro"));
-    bendOn->setText (micro ? "Reverse" : "On", micro ? 10.0f : 21.0f, micro ? 19.0f : 30.0f);
-    breakOn->setText (micro ? "Silence" : "On", micro ? 10.0f : 21.0f, micro ? 19.0f : 30.0f);
+    bendOn->setText (micro ? "Reverse" : "On", micro ? 9.0f : 21.0f, micro ? 17.0f : 30.0f);
+    breakOn->setText (micro ? "Silence" : "On", micro ? 9.0f : 21.0f, micro ? 17.0f : 30.0f);
     // Rate: the dial turns Sync while synced.
     for (int m = 0; m < dsp::kNumModulators; ++m)
     {

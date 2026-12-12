@@ -7,7 +7,9 @@
 - Done 12 Dec: the public repo gets lever-design as a git submodule (B10). Check: fresh recursive clone.
 - Done 12 Dec: George's whole-window design (PDF); build brief written (wiki/redesign-brief.md), defaults B11-B19 (colours, fade, Corrupt later, wording drafted by Claude).
 - Done 12 Dec: George's design rebuilt as design/target.html (design/splinter_build.py); every region within half a pixel of his picture except the knobs and plate (his render lacked the materials). Check: compare.py of the --v0 render against splinter-graphite-concept@2x.png.
-- To do (part 2): the states sheet (Claude's draft, design/states.html). Check: George looks at it.
-## Phase 2 · Build (brief section 7: part 1 the frame, part 2 the buffer view) - 1 / 7
+- Done 12 Dec: the states sheet, rendered from the plug-in (checks/states.sh -> wiki/mockups/splinter-states@2x.png). Waiting on George: look at it.
+## Phase 2 · Build (brief section 7: part 1 the frame, part 2 the buffer view) - 7 / 7
 - Done 12 Dec: part 1, the frame (header, Damage, plates, bay with Modulation / MIDI / Settings, help line, 100-200 %, Spotlight). Check: checks/target.sh, every region at shift 0,0 except the well's part-2 content (readout, tape strip) and half-pixel residuals; fault-presets --editor-check (every parameter has a control, no overlaps on any tab, B14/B16/B17/B18 texts).
-## Phase 3 · Checks - 0 / 4
+- Done 12 Dec: part 2, the buffer view: tape strip (B5), readout held 250 ms (B2), fading stamps (B8, B19), lit slice and trail, jump arc, Break this bar armed / playing (B9), Micro empty and stampless (B3, B4). Check: checks/target.sh (tape strip at 0,0), checks/states.sh (each state shows), fault-presets --editor-check.
+## Phase 3 · Checks - 2 / 4
+- Done: compare (checks/target.sh); checkpoints 6 and 7 (voice renders skipped: no voice.wav). To do: UI cost at 60 Hz with fast ticks (not measured yet); George in Live.

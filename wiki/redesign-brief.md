@@ -5,7 +5,7 @@ and the buffer view plan (decisions B1-B10). It follows Scatter's brief (~/claud
 what Scatter's build taught us. George had no source files, states sheet or answers to the open points; he said
 "You go for it" to Claude's defaults, recorded as B11-B19 in [[decisions]]. Read all of it before writing code.*
 
-**Status: part 1 built 12 Dec 2026 (the target rebuilt, the frame); part 2 (the buffer view, the states sheet) next.**
+**Status: built 12 Dec 2026 (part 1 the frame, part 2 the buffer view and the states sheet); waiting on George's look in Live.**
 
 ## 1. Scope
 UI only. No change under `source/dsp/` (it stays JUCE-free), to parameter IDs, ranges, defaults, latency or the
@@ -51,7 +51,8 @@ There is no target.html, and a JPEG can't be corrected, so:
    Break this bar armed (lamp blinking, mark waiting at the well's right edge) and playing (flash across the slice);
    fast ticks; several stamps on one slice; Shared stereo (one stamp spans both halves); knob hover/drag/Spotlight;
    the preset and size menus; MIDI and Settings tabs (rough, like Scatter's bays); the help line with a warning.
-   These are Claude's drafts for George to look at, not his design.
+   These are Claude's drafts for George to look at, not his design. Built as renders of the plug-in itself in each
+   state (checks/states.sh, design/splinter_states.py) rather than drawings, so the sheet is what Splinter does.
 
 ## 5. Controls and behaviour
 - **Header**: wordmark; Preset menu (the existing preset system, unchanged); Mode Macro/Micro segments; Clock

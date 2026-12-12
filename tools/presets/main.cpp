@@ -56,7 +56,7 @@ bool readWav (const juce::File& f, juce::AudioBuffer<float>& out, double& sr)
 struct TimedMidi { double time; juce::MidiMessage msg; };
 
 juce::AudioBuffer<float> run (fault::FaultProcessor& p, const juce::AudioBuffer<float>& in, double sr, double seconds,
-                              double bpm = 120.0, const std::vector<TimedMidi>& events = {})
+                              double bpm = 120.0, const std::vector<TimedMidi>& events = {}, std::function<void (double)> atTime = {})
 {
     FakeHost host;
     host.bpm = bpm;
@@ -79,6 +79,7 @@ juce::AudioBuffer<float> run (fault::FaultProcessor& p, const juce::AudioBuffer<
             const int at = (int) std::llround (e.time * sr);
             if (at >= pos && at < pos + n) midi.addEvent (e.msg, at - pos);
         }
+        if (atTime) atTime (pos / sr);
         p.processBlock (block, midi);
         for (int ch = 0; ch < 2; ++ch) out.copyFrom (ch, pos, block, ch, 0, n);
     }
@@ -284,8 +285,25 @@ int main (int argc, char* argv[])
                 }
         }
         const double seconds = opt ("--seconds").isNotEmpty() ? opt ("--seconds").getDoubleValue() : 3.0;
-        if (opt ("--target").isNotEmpty()) setTargetState (p);
-        if (in.getNumSamples() > 0) run (p, in, sr, seconds);
+        if (opt ("--target").isNotEmpty() || opt ("--state").isNotEmpty()) setTargetState (p);
+        // --state (the states sheet, B12): the target's state, then one change. 120 BPM: a bar is 2 s.
+        const auto state = opt ("--state");
+        auto& s = p.getApvts();
+        const auto set = [&s] (const char* id, float v) { auto* q = s.getParameter (id); q->setValueNotifyingHost (q->convertTo0to1 (v)); };
+        std::function<void (double)> at;
+        if (state == "micro") { set ("mode", 1); set ("bendOnMicro", 1); set ("bend", 0.6f); }
+        if (state == "shared") set ("stereoMode", 1);
+        if (state == "fast") { set ("clockSource", 0); set ("time", 0.9f); }
+        if (state == "freeze") at = [set, done = false] (double t) mutable { if (! done && t >= 3.0) { set ("freeze", 1); done = true; } };
+        if (state == "armed" || state == "playing")
+        {
+            set ("fillEvery", 0); set ("fillLength", 0);   // by hand, the last beat: pressed on a downbeat, it waits three beats
+            at = [set, step = 0] (double t) mutable {
+                if (step == 0 && t >= 4.0) { set ("fillTrigger", 1); step = 1; }
+                else if (step == 1 && t >= 4.05) { set ("fillTrigger", 0); step = 2; }
+            };
+        }
+        if (in.getNumSamples() > 0) run (p, in, sr, seconds, 120.0, {}, at);
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
         auto* fe = dynamic_cast<fault::FaultEditor*> (ed.get());
         if (opt ("--scale").isNotEmpty()) fe->setScale (opt ("--scale").getIntValue());
@@ -293,8 +311,8 @@ int main (int argc, char* argv[])
         if (tab == "midi") fe->setBayTab (1);
         if (tab == "settings") fe->setBayTab (2);
         if (tab == "mod" || tab == "modulation") fe->setBayTab (0);
-        if (opt ("--target").isNotEmpty()) { fe->presetLabel = "Short circuit"; fe->setBayTab (0); fe->setModTab (0); for (auto& [c, id] : fe->controls()) if (id == "break") fe->setHelpFrom (c); }
-        for (int i = 0; i < 30; ++i) fe->refreshNow();   // let scopes and the view fill
+        if (opt ("--target").isNotEmpty() || opt ("--state").isNotEmpty()) { fe->presetLabel = "Short circuit"; fe->setBayTab (0); fe->setModTab (0); for (auto& [c, id] : fe->controls()) if (id == "break") fe->setHelpFrom (c); }
+        for (int i = 0; i < 30; ++i) { fe->refreshNow(); juce::Thread::sleep (16); }   // let scopes and the view fill, flashes fade (half a second)
         if (opt ("--spotlight-check").isNotEmpty())
         {
             // As Live's Key Map / MIDI Map does it: set the value, no gesture. Then as the window does it.
