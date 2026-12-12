@@ -48,6 +48,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true   # third_party/lever-design, the shared Lever look
 
       - uses: actions/checkout@v7
         with:

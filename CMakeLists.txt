@@ -26,6 +26,14 @@ include(cmake/PluginIds.cmake)
 # ---- DSP core: plain C++, no JUCE (WASM route stays open) -------------------
 add_subdirectory(source/dsp)
 
+# The shared Lever look (lever-design D5): a git submodule, pinned. Clone with --recursive, or run
+# `git submodule update --init`. The Graphite redesign links it (wiki/plan.md, buffer view Phase 2); until then
+# it is only located, so a clone without it still builds.
+set(LEVER_DESIGN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lever-design" CACHE PATH "The shared Lever look")
+if(NOT EXISTS "${LEVER_DESIGN_DIR}/cmake/LeverDesign.cmake")
+    message(STATUS "lever-design not found at ${LEVER_DESIGN_DIR}: run `git submodule update --init` (needed once the redesign lands)")
+endif()
+
 # ---- Plugin -----------------------------------------------------------------
 set(FAULT_FORMATS VST3 Standalone)
 if(APPLE)

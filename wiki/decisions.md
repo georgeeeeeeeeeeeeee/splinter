@@ -13,3 +13,4 @@ Earlier ones (architecture, behaviour, D1-D28) live in docs/DECISIONS.md; this p
 - B9 Break this bar waits at the well's right edge while armed, then flashes across the slice it hits when it plays. (Claude proposed, George approved)
 - Parameter IDs are fixed (v1.0.0 is public): the redesign changes the look only.
 Open (George's page): the colours (proposal: Bend violet, Break patina green, ochre only for Freeze and the tick lamp), Corrupt drawn in the waveform, the rest of the redesign (finish, drawers or tabs, the wordmark, building without lever-design for the public repo).
+- B10 (12 Dec 2026) The public repo takes the shared look as a git submodule: third_party/lever-design, pinned to a version of github.com/georgeeeeeeeeeeeeee/lever-design (public). George: "go for the git fix you picked - full send". Clone with --recursive; CI checks out submodules. Check: a fresh `git clone --recursive` has third_party/lever-design/LeverLook.h.
