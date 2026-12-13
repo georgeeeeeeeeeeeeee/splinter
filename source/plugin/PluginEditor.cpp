@@ -316,6 +316,12 @@ FaultEditor::FaultEditor (FaultProcessor& pr)
     buildHelp();
     for (auto& k : knobs) k->setLit (false);
     spotlight = std::make_unique<lvrs::Spotlight> (pr, faceComp);
+    for (auto [glass, r] : { std::pair<lvrs::GlassLayer*, juce::Rectangle<int>> { &bufferGlass, at (24, 64, 796, 316) }, { &scopeGlass, at (24, 636, 220, 110) } })
+    {   // the glass over each screen, above its live content, under the surface layer
+        faceComp.addAndMakeVisible (*glass);
+        glass->setScreen (r);
+        glass->setAlwaysOnTop (true);
+    }
     faceComp.addAndMakeVisible (surface);   // lever-design K36, over everything, takes no clicks
     surface.setBounds (0, 0, kWidth, kHeight);
     surface.setAlwaysOnTop (true);
@@ -845,7 +851,6 @@ void FaultEditor::drawStatic (juce::Graphics& g)
     caption (g, "Seed", 898.0f, 484.5f, 9.5f);
     caption (g, "Corrupt set", 898.0f, 522.5f, 9.5f);
     seamH (g, 24.0f, 576.0f, 1176.0f);
-    display (g, { 24.0f, 760.0f, 1176.0f, 28.0f });   // the help line's window
 }
 
 // Damage's text, the clock step (plate coordinates).
@@ -926,6 +931,7 @@ void FaultEditor::paintHelp (juce::Graphics& g)
 {
     // The control under the mouse: its name in ochre, then what it does. Then the clock and step.
     const auto r = helpArea.toFloat().translated (-PX, -PY);
+    display (g, r);   // the help line's window: drawn live (a 9-slice drawn into the cached static layer came out blank)
     const auto f = mono (12.5f);
     if (helpText.isNotEmpty())
     {

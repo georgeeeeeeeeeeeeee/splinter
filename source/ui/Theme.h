@@ -95,14 +95,12 @@ inline void segment (juce::Graphics& g, juce::Rectangle<float> r) { lvrs::Kit::s
 // A dark well (the buffer, the scope) and a display window (preset, menus, seed, help line).
 inline void well (juce::Graphics& g, juce::Rectangle<float> r)
 {
+    if (lvrs::Kit::screen (g, r)) return;   // a screen rendered at this size (the buffer, the scope): housing and LCD backing
     lvrs::recess (g, r, 4.0f, juce::Colour (0xff131416), juce::Colour (0xff0d0e10), juce::Colours::black.withAlpha (0.9f), 10, 3, 0.07f);
     g.setColour (juce::Colours::black.withAlpha (0.7f));
     g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.0f);
 }
-inline void display (juce::Graphics& g, juce::Rectangle<float> r)
-{
-    lvrs::recess (g, r, 3.0f, juce::Colour (0xff0f1012), juce::Colour (0xff16171a), juce::Colours::black.withAlpha (0.9f), 4, 2, 0.07f);
-}
+inline void display (juce::Graphics& g, juce::Rectangle<float> r) { lvrs::Kit::display (g, r); }   // the kit's window (K21)
 // The chevron at a display's right edge (a menu).
 inline void chevron (juce::Graphics& g, juce::Rectangle<float> r)
 {
