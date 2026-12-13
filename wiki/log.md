@@ -1,4 +1,5 @@
 # Log
+- 2026-12-14 Pushed main 661d1bf (the degraded LCD, S6) on George's "Push splinter"; CI run 49160725045: Windows x64 and macOS universal success (release skipped, no tag).
 - 2026-12-14 The buffer screen as a degraded LCD (lever-design S6, George picked between subtle and unstable on the LCD bench): BufferView paints its content through lvrs::LcdFx. FaultPresets gains --frames (the buffer view alone, 30 frames a second, for the bench). Submodule moved to lever-design 3139f17 (also brings the aluminium kit, K38, K39: no change to Splinter's graphite parts). Checked: fault_tests, editor-check, pluginval 10 VST3, installed, auval; snapshot by eye.
 - 2026-12-13 Pushed main (a651f0a, with lever-design main 2c18038) on George's "Push"; CI run 49090510327 (started by hand, the workflow is dispatch-only): Windows x64 and macOS universal both passed.
 - 2026-12-13 Screen glass to lever-design S5 (George: the corner reflection looked awful): a rim round the glass and a soft sheen along the top edge, nothing over the buffer or scope. Checked: tests pass, installed, auval passes, snapshot looked at.
