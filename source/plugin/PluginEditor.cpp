@@ -316,6 +316,9 @@ FaultEditor::FaultEditor (FaultProcessor& pr)
     buildHelp();
     for (auto& k : knobs) k->setLit (false);
     spotlight = std::make_unique<lvrs::Spotlight> (pr, faceComp);
+    faceComp.addAndMakeVisible (surface);   // lever-design K36, over everything, takes no clicks
+    surface.setBounds (0, 0, kWidth, kHeight);
+    surface.setAlwaysOnTop (true);
     lvrs::LeverLook::styleSpotlight (spotlight->style, kFinish);
     spotlight->style.paintGlow = [this] (juce::Graphics& g, juce::Component& target, juce::Rectangle<float> area, float a) {
         if (auto* k = dynamic_cast<Knob*> (&target))   // a knob is lit as its dial (a ring round the knob)

@@ -66,6 +66,7 @@ private:
         void paint (juce::Graphics& g) override { ed.paintFace (g); }
         FaultEditor& ed;
     } faceComp { *this };
+    lvrs::SurfaceLayer surface;   // K36: the falloff and grain over the whole face, last and on top
     // The preset window: the name in ochre and a chevron; a click opens the list (and Save, Previous, Next).
     struct PresetBox final : public juce::Component
     {
