@@ -8,6 +8,7 @@ void BufferView::tick()
     const double now = juce::Time::getMillisecondCounterHiRes();
     const double dt = lastMs > 0.0 ? std::clamp ((now - lastMs) * 0.001, 0.0, 0.2) : 1.0 / 60.0;
     lastMs = now;
+    lcd.advance (dt);
 
     wStart = st.windowStart.load (std::memory_order_relaxed);
     wLen = st.windowLength.load (std::memory_order_relaxed);
@@ -136,6 +137,11 @@ void BufferView::drawTape (juce::Graphics& g, juce::Rectangle<float> r)
 }
 
 void BufferView::paint (juce::Graphics& g)
+{
+    lcd.paint (g, getLocalBounds(), 4.0f, [this] (juce::Graphics& c) { paintContent (c); });
+}
+
+void BufferView::paintContent (juce::Graphics& g)
 {
     // Graphite (B11): the editor draws the well; this draws inside it, at the design's places (well-relative px): the
     // caption at the top left, the readout slot at the top right with the tick lamp, the window from y 74 to 304.

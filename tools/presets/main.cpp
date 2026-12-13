@@ -9,6 +9,7 @@
 //       { "time": s, "note": 36, "on": true } and { "time": s, "cc": 1, "value": 0..127 }.
 //   fault-presets --snapshot ui.png --in drums.wav [--preset "Sixteenth Stutter"] [--tab modulation|midi|settings] [--scale 150]
 //       [--seconds 3] [--2x] [--target]
+//   fault-presets --snapshot x --frames dir [--count 60] --in drums.wav [--target]: the buffer view alone, 30 frames a second
 //       --2x renders at twice the pixels; --target sets the state George's design shows (wiki/redesign-brief.md 4.1),
 //       for the match against design/target.html. --drawer mod|settings is the old name for --tab.
 //   fault-presets --editor-check: every parameter has one control in the window, no two visible controls overlap on
@@ -302,6 +303,37 @@ int main (int argc, char* argv[])
                 if (step == 0 && t >= 4.0) { set ("fillTrigger", 1); step = 1; }
                 else if (step == 1 && t >= 4.05) { set ("fillTrigger", 0); step = 2; }
             };
+        }
+        if (opt ("--frames").isNotEmpty())
+        {   // A short film of the buffer view alone (transparent, 2x, 30 frames a second) after `seconds` of playing, for
+            // tuning the screen's display effects outside the plug-in (lever-design phase 5, the hero screens).
+            const auto dir = cwd.getChildFile (opt ("--frames"));
+            dir.createDirectory();
+            const int count = opt ("--count").isNotEmpty() ? opt ("--count").getIntValue() : 60;
+            std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+            auto* fe = dynamic_cast<fault::FaultEditor*> (ed.get());
+            juce::Component* view = nullptr;
+            std::function<void (juce::Component&)> find = [&] (juce::Component& c) {
+                for (auto* ch : c.getChildren()) { if (dynamic_cast<fault::ui::BufferView*> (ch) != nullptr) view = ch; else find (*ch); }
+            };
+            find (*ed);
+            if (view == nullptr) { std::cerr << "no buffer view" << std::endl; return 1; }
+            int k = 0;
+            double next = seconds;
+            run (p, in, sr, seconds + count / 30.0 + 0.1, 120.0, {}, [&] (double t) {
+                if (at) at (t);
+                if (t < next || k >= count) return;
+                fe->refreshNow();
+                juce::Thread::sleep (33);   // the view's flashes and fades run on the wall clock
+                const auto img = view->createComponentSnapshot (view->getLocalBounds(), true, 2.0f);
+                const auto f = dir.getChildFile (juce::String::formatted ("frame-%03d.png", k));
+                f.deleteFile();
+                juce::FileOutputStream os (f);
+                juce::PNGImageFormat().writeImageToStream (img, os);
+                ++k; next += 1.0 / 30.0;
+            });
+            std::cout << "wrote " << k << " frames to " << dir.getFullPathName() << std::endl;
+            return 0;
         }
         if (in.getNumSamples() > 0) run (p, in, sr, seconds, 120.0, {}, at);
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());

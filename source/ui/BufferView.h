@@ -16,7 +16,7 @@ public:
 
     // From the editor's timer (~60 Hz).
     void tick();
-    void paint (juce::Graphics&) override;
+    void paint (juce::Graphics&) override;   // the content through the degraded LCD (lever-design LcdFx, S6)
 
     std::function<juce::String()> clockText;   // "x2", "0.50 s" ...
 
@@ -28,6 +28,8 @@ public:
     juce::String readout() const { return shownWords; }
 
 private:
+    void paintContent (juce::Graphics&);
+    lvrs::LcdFx lcd;
     void drawLane (juce::Graphics&, juce::Rectangle<float> lane, int ch);
     void drawTape (juce::Graphics&, juce::Rectangle<float> strip);
     struct Stamp { int ch, slice, pieces; bool bend; int64_t sample; };
