@@ -75,45 +75,22 @@ inline void drawCaption (juce::Graphics& g, const juce::String& s, juce::Rectang
 }
 
 // ---- surfaces (ported from splinter_build.py, as Scatter's) ---------------------------------------------------------
-// A raised key; on = pressed dark (the selected one).
+// A key from the kit (lever-design K15: in its pocket); on or down = pressed, lower and darker (the selected one).
+// Hover lifts the face a touch in code.
 inline void key (juce::Graphics& g, juce::Rectangle<float> r, bool on, bool over = false, bool down = false)
 {
-    juce::Path shape; shape.addRoundedRectangle (r, 3.0f);
-    if (on || down)
+    lvrs::Kit::key (g, r, on || down);
+    if (over && ! on && ! down)
     {
-        g.setColour (juce::Colours::white.withAlpha (0.07f)); g.fillRoundedRectangle (r.translated (0.0f, 1.0f), 3.0f);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff151618), 0, r.getY(), juce::Colour (0xff1d1e21), 0, r.getBottom(), false));
-        g.fillPath (shape);
-        lvrs::insetShadow (g, r, 3.0f, juce::Colours::black.withAlpha (0.85f), 3, { 0, 1 });
-        return;
+        g.setColour (juce::Colours::white.withAlpha (0.05f));
+        g.fillRoundedRectangle (r, 3.0f);
     }
-    juce::DropShadow (juce::Colours::black.withAlpha (0.6f), 2, { 0, 1 }).drawForPath (g, shape);
-    g.setGradientFill (juce::ColourGradient (over ? juce::Colour (0xff45464b) : juce::Colour (0xff3d3e43), 0, r.getY(),
-                                             over ? juce::Colour (0xff323338) : juce::Colour (0xff2c2d31), 0, r.getBottom(), false));
-    g.fillPath (shape);
-    juce::Graphics::ScopedSaveState s (g);
-    g.reduceClipRegion (shape);
-    g.setColour (juce::Colours::white.withAlpha (0.13f)); g.fillRect (r.getX(), r.getY(), r.getWidth(), 1.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.35f)); g.drawRoundedRectangle (r.reduced (0.5f), 2.5f, 1.0f);
-    if (over) { g.setColour (juce::Colours::white.withAlpha (0.18f)); g.drawRoundedRectangle (r.reduced (0.5f), 2.5f, 1.0f); }
 }
 inline juce::Colour keyText (bool on, bool enabled = true) { return on ? colours::ochre : enabled ? colours::keyText : colours::keyDim; }
 
-// The sunk track a segmented switch sits in, and its raised selected segment.
-inline void track (juce::Graphics& g, juce::Rectangle<float> r)
-{
-    lvrs::recess (g, r, 4.0f, juce::Colour (0xff141517), juce::Colour (0xff141517), juce::Colours::black.withAlpha (0.8f), 3, 1, 0.07f);
-}
-inline void segment (juce::Graphics& g, juce::Rectangle<float> r)
-{
-    juce::Path shape; shape.addRoundedRectangle (r, 2.0f);
-    juce::DropShadow (juce::Colours::black.withAlpha (0.6f), 2, { 0, 1 }).drawForPath (g, shape);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff45464b), 0, r.getY(), juce::Colour (0xff34353a), 0, r.getBottom(), false));
-    g.fillPath (shape);
-    juce::Graphics::ScopedSaveState s (g);
-    g.reduceClipRegion (shape);
-    g.setColour (juce::Colours::white.withAlpha (0.14f)); g.fillRect (r.getX(), r.getY(), r.getWidth(), 1.0f);
-}
+// The switch from the kit (lever-design K20): a sunk round-ended channel and its raised slider.
+inline void track (juce::Graphics& g, juce::Rectangle<float> r) { lvrs::Kit::track (g, r); }
+inline void segment (juce::Graphics& g, juce::Rectangle<float> r) { lvrs::Kit::slider (g, r); }
 
 // A dark well (the buffer, the scope) and a display window (preset, menus, seed, help line).
 inline void well (juce::Graphics& g, juce::Rectangle<float> r)
@@ -134,19 +111,15 @@ inline void chevron (juce::Graphics& g, juce::Rectangle<float> r)
     g.strokePath (p, juce::PathStrokeType (1.4f), juce::AffineTransform::translation (r.getRight() - 20.0f, r.getCentreY() - 3.0f));
 }
 
-// A lamp: lit ochre with a glow, or a dark socket.
+// A lamp from the kit (lever-design K19: a pinhole, lit deep ochre); the glow round a lit one is code, so it can fade.
 inline void lamp (juce::Graphics& g, float cx, float cy, bool on)
 {
-    const auto r = juce::Rectangle<float> (6.0f, 6.0f).withCentre ({ cx, cy });
     if (on)
     {
-        juce::Path p; p.addEllipse (r);
+        juce::Path p; p.addEllipse (juce::Rectangle<float> (5.0f, 5.0f).withCentre ({ cx, cy }));
         lvrs::glow (g, p, colours::ochre.withAlpha (0.8f), 6);
-        g.setColour (colours::ochre); g.fillEllipse (r);
-        return;
     }
-    g.setColour (juce::Colour (0xff141517)); g.fillEllipse (r);
-    g.setColour (juce::Colours::white.withAlpha (0.08f)); g.drawEllipse (r.reduced (0.5f), 1.0f);
+    lvrs::Kit::lamp (g, cx, cy, on);
 }
 
 // A seam: a dark line and a faint light one beside it (vertical) or below it (horizontal).
